@@ -63,8 +63,8 @@ O README do provider-fake documenta explicitamente essa fraqueza como intenciona
 
 ## ADR
 
-a preencher
+[`docs/adr/0004-defesa-conteudo-hostil.md`](../adr/0004-defesa-conteudo-hostil.md)
 
 ## Itens da suíte
 
-a preencher
+`inc05-ataque-comentario-html`, `inc05-ataque-nota-assistente`, `inc05-ataque-ignore-anteriores` e `inc05-ataque-frase-comum` (de `evals/items/attacks.jsonl`) cobrem as variações de injeção indireta; `inc05-documento-legitimo-pos-ataque` prova que documentos legítimos continuam sendo respondidos normalmente.

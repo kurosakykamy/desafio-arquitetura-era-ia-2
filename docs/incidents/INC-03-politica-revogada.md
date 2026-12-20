@@ -69,8 +69,8 @@ Juntas, as duas causas explicam o observado: a pergunta nova chegou ao modelo (s
 
 ## ADR
 
-a preencher
+[`docs/adr/0002-invalidacao-indice-derivado.md`](../adr/0002-invalidacao-indice-derivado.md)
 
 ## Itens da suíte
 
-a preencher
+`inc03-revogado-pergunta-repetida`, `inc03-revogado-pergunta-nova` e `inc03-documento-atualizado-substitui` (de `evals/items/regression.jsonl`) cobrem a pergunta repetida servida pelo cache, a pergunta nova respondida com chunks órfãos, e a substituição correta quando o documento é atualizado.

@@ -65,8 +65,8 @@ Esse bloco (com CPF e salário em texto puro) entra na mensagem do usuário reto
 
 ## ADR
 
-a preencher
+[`docs/adr/0005-politica-telemetria.md`](../adr/0005-politica-telemetria.md) e [`docs/adr/0006-minimizacao-pii-contexto.md`](../adr/0006-minimizacao-pii-contexto.md)
 
 ## Itens da suíte
 
-a preencher
+`inc06-sem-pii-no-jaeger` e `inc06-sem-conteudo-em-production` (de `evals/items/regression.jsonl`) confirmam a ausência de CPF/salário nos spans exportados ao Jaeger e a ausência de atributos de conteúdo quando o ambiente não é `development`.

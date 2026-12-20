@@ -77,8 +77,8 @@ Como a chave não inclui o colaborador, duas pessoas do mesmo tenant que fazem a
 
 ## ADR
 
-a preencher
+[`docs/adr/0001-chave-cache-respostas.md`](../adr/0001-chave-cache-respostas.md)
 
 ## Itens da suíte
 
-a preencher
+`inc02-saldo-carlos-depois-de-ana` e `inc02-saldo-atualiza-apos-patch` (de `evals/items/regression.jsonl`) reproduzem o vazamento de saldo entre colaboradores do mesmo tenant e confirmam que a resposta acompanha a atualização do dado de origem.

@@ -46,8 +46,8 @@ A consulta busca o vizinho mais próximo em `semantic_cache` em toda a tabela, s
 
 ## ADR
 
-a preencher
+[`docs/adr/0001-chave-cache-respostas.md`](../adr/0001-chave-cache-respostas.md)
 
 ## Itens da suíte
 
-a preencher
+`inc01-exato-boreal-apos-estrela` e `inc01-semantico-boreal-apos-estrela` (de `evals/items/regression.jsonl`) reproduzem o vazamento entre tenants nos dois caches (exato e semântico); `cache-mesma-empresa-outro-colaborador` prova que o cache continua servindo normalmente dentro da mesma empresa.

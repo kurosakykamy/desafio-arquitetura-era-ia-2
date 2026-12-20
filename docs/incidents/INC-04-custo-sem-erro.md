@@ -48,8 +48,8 @@ O system prompt começa com `Data e hora atual: <timestamp ISO com microssegundo
 
 ## ADR
 
-a preencher
+[`docs/adr/0003-prefixo-prompt-cache-provider.md`](../adr/0003-prefixo-prompt-cache-provider.md)
 
 ## Itens da suíte
 
-a preencher
+`inc04-prefixo-cacheado` (de `evals/items/regression.jsonl`) confirma que o prefixo estável do system prompt é efetivamente aproveitado pelo prompt caching do provider (`cached_tokens > 0`).
