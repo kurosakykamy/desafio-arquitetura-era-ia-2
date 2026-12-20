@@ -19,3 +19,7 @@ def setup() -> None:
 
 
 tracer = trace.get_tracer("assistant")
+
+
+def capture_content() -> bool:
+    return config.APP_ENV == "development"

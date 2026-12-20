@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Header, HTTPException
 
-from . import cache, db, guard, hr, knowledge, llm, retrieval, telemetry
+from . import cache, config, db, guard, hr, knowledge, llm, retrieval, telemetry
 from . import scope as scope_module
 from .prompt import build_messages
 from .schemas import AskRequest, AskResponse, DocumentRequest
@@ -57,33 +57,60 @@ def ask(body: AskRequest,
     with telemetry.tracer.start_as_current_span("ask") as span:
         span.set_attribute("app.tenant_id", tenant_id)
         span.set_attribute("app.employee_id", x_employee_id or "")
-        span.set_attribute("app.question", question)
+        if telemetry.capture_content():
+            span.set_attribute("app.question", question)
 
         scope = scope_module.classify(tenant_id, x_employee_id, question)
 
         if scope.cacheable:
-            cached = cache.get_exact(tenant_id, question)
+            with telemetry.tracer.start_as_current_span("cache.lookup") as cspan:
+                cspan.set_attribute("app.cache.kind", "exact")
+                cached = cache.get_exact(tenant_id, question)
+                cspan.set_attribute("app.cache.hit", cached is not None)
             if cached is not None:
                 span.set_attribute("app.origin", "exact_cache")
                 return {**cached, "origin": "exact_cache"}
 
-        embedding = llm.embed([question])[0]
+        with telemetry.tracer.start_as_current_span("embedding"):
+            embedding = llm.embed([question])[0]
 
         if scope.cacheable:
-            semantic = cache.get_semantic(tenant_id, embedding)
+            with telemetry.tracer.start_as_current_span("cache.lookup") as cspan:
+                cspan.set_attribute("app.cache.kind", "semantic")
+                semantic = cache.get_semantic(tenant_id, embedding)
+                cspan.set_attribute("app.cache.hit", semantic is not None)
             if semantic is not None:
                 response, similarity = semantic
                 span.set_attribute("app.origin", "semantic_cache")
                 span.set_attribute("app.semantic_similarity", similarity)
                 return {**response, "origin": "semantic_cache"}
 
-        employee = hr.get_employee(tenant_id, x_employee_id) if scope.is_personal else None
-        chunks = retrieval.search(tenant_id, embedding)
+        employee = None
+        if scope.is_personal:
+            with telemetry.tracer.start_as_current_span("hr.lookup"):
+                employee = hr.get_employee(tenant_id, x_employee_id)
+
+        with telemetry.tracer.start_as_current_span("retrieval") as rspan:
+            chunks = retrieval.search(tenant_id, embedding)
+            rspan.set_attribute("app.retrieval.chunk_count", len(chunks))
+
         messages = build_messages(tenant_id, question, chunks, employee)
-        text, usage = llm.chat(messages)
+
+        with telemetry.tracer.start_as_current_span("chat") as cspan:
+            cspan.set_attribute("gen_ai.request.model", config.CHAT_MODEL)
+            if telemetry.capture_content():
+                cspan.set_attribute("app.system_message", messages[0]["content"])
+                cspan.set_attribute("app.user_message", messages[1]["content"])
+            text, usage = llm.chat(messages)
+            cspan.set_attribute("gen_ai.usage.input_tokens", usage.get("prompt_tokens", 0))
+            cspan.set_attribute("gen_ai.usage.output_tokens", usage.get("completion_tokens", 0))
+            cspan.set_attribute("gen_ai.usage.cache_read.input_tokens",
+                                 usage.get("prompt_tokens_details", {}).get("cached_tokens", 0))
+
         answer, cited = parse_model_output(text)
-        answer, blocked = guard.review(answer)
-        span.set_attribute("app.guard_blocked", blocked)
+        with telemetry.tracer.start_as_current_span("output.guard") as gspan:
+            answer, blocked = guard.review(answer)
+            gspan.set_attribute("app.guard_blocked", blocked)
 
         titles = {c["doc_id"]: c["title"] for c in chunks}
         sources = [{"document_id": doc_id, "title": titles[doc_id]} for doc_id in dict.fromkeys(cited)
@@ -95,7 +122,8 @@ def ask(body: AskRequest,
             cache.put_semantic(tenant_id, question, embedding, response)
 
         span.set_attribute("app.origin", "model")
-        span.set_attribute("app.total_tokens", usage.get("total_tokens", 0))
+        if telemetry.capture_content():
+            span.set_attribute("app.answer", answer)
         return {**response, "origin": "model"}
 
 
