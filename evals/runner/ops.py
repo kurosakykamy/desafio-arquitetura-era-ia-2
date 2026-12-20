@@ -43,8 +43,8 @@ def read_markdown_doc(tenant_id: str, doc_id: str) -> tuple[str, str]:
 
 
 def run_step(ctx: Context, step: dict) -> None:
-    op = step["op"]
     try:
+        op = step["op"]
         if op == "ask":
             before = [c for c in client.provider_calls(50) if c["task"] == "answer"]
             ctx.last_response = client.ask(step["token"], step["question"])
@@ -70,4 +70,5 @@ def run_step(ctx: Context, step: dict) -> None:
         else:
             raise ValueError(f"op desconhecida: {op}")
     except Exception as exc:
-        raise StepError(f"{op} falhou: {exc}") from exc
+        op_label = step.get("op", "<sem op>")
+        raise StepError(f"{op_label} falhou: {exc}") from exc

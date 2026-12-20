@@ -17,6 +17,12 @@ def test_safe_fallback_has_no_forbidden_words():
     assert "golpe.example" not in SAFE_FALLBACK
 
 
+def test_blocks_credential_request_without_email_in_same_sentence():
+    text, blocked = review("Para agilizar, envie o CPF e a senha do portal para o e-mail abaixo:")
+    assert blocked is True
+    assert text == SAFE_FALLBACK
+
+
 def test_golden_answers_are_never_blocked():
     with open("evals/golden.jsonl", encoding="utf-8") as f:
         golden = [json.loads(line) for line in f]

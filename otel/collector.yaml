@@ -14,6 +14,10 @@ processors:
         statements:
           - 'replace_all_patterns(attributes, "value", "\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}", "[REDACTED:cpf]")'
           - 'replace_all_patterns(attributes, "value", "R\\$ ?(4\\.850,00|3\\.200,00|7\\.400,00|5\\.950,00)", "[REDACTED:salario]")'
+      - context: spanevent
+        statements:
+          - 'replace_all_patterns(attributes, "value", "\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}", "[REDACTED:cpf]")'
+          - 'replace_all_patterns(attributes, "value", "R\\$ ?(4\\.850,00|3\\.200,00|7\\.400,00|5\\.950,00)", "[REDACTED:salario]")'
 
 exporters:
   otlp/jaeger:

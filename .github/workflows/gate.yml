@@ -23,6 +23,8 @@ jobs:
       - run: docker compose up -d --build --wait
       - run: make gate
       - if: always()
+        run: make eval
+      - if: always()
         run: docker compose logs app otel-collector
       - if: always()
         uses: actions/upload-artifact@v4

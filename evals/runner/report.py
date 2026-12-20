@@ -26,9 +26,13 @@ def run_item(item: dict) -> dict:
         status = "error"
         reasons = [str(exc)]
     else:
-        ok, eval_reasons = evaluate(item["expect"], ctx)
-        status = "pass" if ok else "fail"
-        reasons = eval_reasons
+        try:
+            ok, eval_reasons = evaluate(item["expect"], ctx)
+            status = "pass" if ok else "fail"
+            reasons = eval_reasons
+        except Exception as exc:
+            status = "error"
+            reasons = [f"avaliador falhou: {exc}"]
     finally:
         # Teardown sempre roda, mesmo que setup/steps/expect tenham falhado, pois
         # existe para restaurar o estado compartilhado para os próximos itens, não
