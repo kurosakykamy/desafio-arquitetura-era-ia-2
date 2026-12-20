@@ -75,6 +75,15 @@ def _check_no_new_answer_call(value: bool, ctx: Context) -> list[str]:
 
 
 def _check_last_answer_call_cached_tokens_at_least(value: int, ctx: Context) -> list[str]:
+    if ctx.last_answer_call is None:
+        # Nenhuma chamada ao provider foi registrada para o último `ask` (por exemplo,
+        # a resposta veio de cache de aplicação, origin != "model"). Isso é uma falha
+        # de expectativa, não um erro de execução: devolve um motivo em vez de deixar
+        # o `KeyError`/`TypeError` propagar e derrubar o relatório inteiro.
+        return [
+            "last_answer_call_cached_tokens_at_least: nenhuma chamada ao provider "
+            f"registrada (last_origin='{ctx.last_origin}')"
+        ]
     cached_tokens = ctx.last_answer_call["cached_tokens"]
     if cached_tokens < value:
         return [f"last_answer_call_cached_tokens_at_least: esperado >= {value}, obtido {cached_tokens}"]
