@@ -3,3 +3,6 @@ __pycache__/
 .pytest_cache/
 .venv/
 .env
+
+# Documentos de processo interno (design/brainstorming), não exigidos pelo entregável
+docs/superpowers/
