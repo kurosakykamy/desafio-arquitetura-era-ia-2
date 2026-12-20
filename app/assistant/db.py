@@ -29,19 +29,24 @@ CREATE TABLE IF NOT EXISTS chunks (
 );
 
 CREATE TABLE IF NOT EXISTS answer_cache (
-    cache_key  TEXT PRIMARY KEY,
+    tenant_id  TEXT NOT NULL,
+    cache_key  TEXT NOT NULL,
     question   TEXT NOT NULL,
     response   JSONB NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (tenant_id, cache_key)
 );
 
 CREATE TABLE IF NOT EXISTS semantic_cache (
     id         BIGSERIAL PRIMARY KEY,
+    tenant_id  TEXT NOT NULL,
     question   TEXT NOT NULL,
     embedding  VECTOR({config.EMBEDDING_DIMENSIONS}) NOT NULL,
     response   JSONB NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE INDEX IF NOT EXISTS semantic_cache_tenant_idx ON semantic_cache (tenant_id);
 """
 
 
@@ -49,10 +54,25 @@ def connect() -> psycopg.Connection:
     return psycopg.connect(config.DATABASE_URL, autocommit=True)
 
 
+def _migrate_legacy_cache_tables(conn: psycopg.Connection) -> None:
+    """As tabelas answer_cache/semantic_cache são derivadas (cache); se existirem de uma versão
+    anterior sem a coluna tenant_id, é seguro descartá-las e deixar o CREATE TABLE recriá-las."""
+    has_tenant_column = conn.execute(
+        "SELECT 1 FROM information_schema.columns "
+        "WHERE table_name = 'answer_cache' AND column_name = 'tenant_id'"
+    ).fetchone()
+    table_exists = conn.execute(
+        "SELECT 1 FROM information_schema.tables WHERE table_name = 'answer_cache'"
+    ).fetchone()
+    if table_exists and not has_tenant_column:
+        conn.execute("DROP TABLE answer_cache, semantic_cache")
+
+
 def init(retries: int = 30) -> None:
     for attempt in range(retries):
         try:
             with connect() as conn:
+                _migrate_legacy_cache_tables(conn)
                 conn.execute(SCHEMA)
             return
         except psycopg.OperationalError:
