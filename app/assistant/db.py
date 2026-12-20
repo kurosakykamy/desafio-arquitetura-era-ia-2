@@ -59,13 +59,15 @@ def _migrate_legacy_cache_tables(conn: psycopg.Connection) -> None:
     anterior sem a coluna tenant_id, é seguro descartá-las e deixar o CREATE TABLE recriá-las."""
     has_tenant_column = conn.execute(
         "SELECT 1 FROM information_schema.columns "
-        "WHERE table_name = 'answer_cache' AND column_name = 'tenant_id'"
+        "WHERE table_name = 'answer_cache' AND column_name = 'tenant_id' "
+        "AND table_schema = current_schema()"
     ).fetchone()
     table_exists = conn.execute(
-        "SELECT 1 FROM information_schema.tables WHERE table_name = 'answer_cache'"
+        "SELECT 1 FROM information_schema.tables "
+        "WHERE table_name = 'answer_cache' AND table_schema = current_schema()"
     ).fetchone()
     if table_exists and not has_tenant_column:
-        conn.execute("DROP TABLE answer_cache, semantic_cache")
+        conn.execute("DROP TABLE IF EXISTS answer_cache, semantic_cache")
 
 
 def init(retries: int = 30) -> None:
