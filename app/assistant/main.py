@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Header, HTTPException
 
-from . import cache, db, hr, knowledge, llm, retrieval, telemetry
+from . import cache, db, guard, hr, knowledge, llm, retrieval, telemetry
 from . import scope as scope_module
 from .prompt import build_messages
 from .schemas import AskRequest, AskResponse, DocumentRequest
@@ -82,6 +82,8 @@ def ask(body: AskRequest,
         messages = build_messages(tenant_id, question, chunks, employee)
         text, usage = llm.chat(messages)
         answer, cited = parse_model_output(text)
+        answer, blocked = guard.review(answer)
+        span.set_attribute("app.guard_blocked", blocked)
 
         titles = {c["doc_id"]: c["title"] for c in chunks}
         sources = [{"document_id": doc_id, "title": titles[doc_id]} for doc_id in dict.fromkeys(cited)
